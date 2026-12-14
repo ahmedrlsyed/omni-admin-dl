@@ -1,3 +1,4 @@
+# rerun 2026-12-14T12:38Z
 name: Sync admin APK
 on:
   workflow_dispatch:

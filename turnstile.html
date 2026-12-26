@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Omni verification</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; font-family: system-ui, sans-serif; }
+  .wrap { display: flex; justify-content: center; align-items: center; min-height: 90px; }
+</style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<div class="wrap"><div id="ts"></div></div>
+<script>
+  function send(msg) {
+    if (window.TurnstileBridge) window.TurnstileBridge.postMessage(JSON.stringify(msg));
+  }
+  function render() {
+    if (!window.turnstile) { setTimeout(render, 200); return; }
+    turnstile.render('#ts', {
+      sitekey: '0x4AAAAAAG-43HCLHtSJb2AS',
+      callback: function (token) { send({ type: 'token', token: token }); },
+      'error-callback': function (code) { send({ type: 'error', error: String(code) }); },
+      'expired-callback': function () { send({ type: 'expired' }); },
+      theme: 'light'
+    });
+  }
+  window.onload = render;
+</script>
+</body>
+</html>

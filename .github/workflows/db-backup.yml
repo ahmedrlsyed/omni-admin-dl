@@ -1,0 +1,59 @@
+name: Omni database backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump the public schema
+        env:
+          DB_URL: ${{ secrets.OMNI_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          STAMP=$(date -u +%Y-%m-%d)
+          docker run --rm -e DB_URL="$DB_URL" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --clean --if-exists' \
+            | gzip -9 > "out/omni-$STAMP.sql.gz"
+          ls -l out/
+
+      - name: Verify the dump
+        run: |
+          set -euo pipefail
+          F=$(ls -t out/*.sql.gz | head -1)
+          SIZE=$(stat -c%s "$F")
+          TABLES=$(zcat "$F" | grep -c '^CREATE TABLE' || true)
+          echo "file=$F size=$SIZE tables=$TABLES"
+          [ "$SIZE" -ge 20000 ] || { echo "::error::dump too small ($SIZE bytes)"; exit 1; }
+          COPIES=$(zcat "$F" | grep -c '^COPY public\.' || true)
+          echo "copy-blocks=$COPIES"
+          [ "$COPIES" -ge 35 ] || { echo "::error::only $COPIES table data blocks"; exit 1; }
+          [ "$TABLES" -ge 40 ] || { echo "::error::only $TABLES tables in the dump"; exit 1; }
+          ORDERS=$(zcat "$F" | grep -c 'CREATE TABLE public.orders' || true)
+          [ "$ORDERS" -ge 1 ] || { echo "::error::orders table missing"; exit 1; }
+
+      - name: Push to the private backup repo
+        env:
+          BACKUP_PAT: ${{ secrets.BACKUP_PAT }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$BACKUP_PAT"
+          git clone --depth 1 "https://x-access-token:$BACKUP_PAT@github.com/ahmedrlsyed/omni-db-backups.git" bk
+          mkdir -p bk/backups
+          cp out/*.sql.gz bk/backups/
+          cd bk/backups
+          ls -1t omni-*.sql.gz | tail -n +15 | xargs -r rm -f
+          cd ..
+          git config user.name "omni-backup-bot"
+          git config user.email "backup@omni.local"
+          git add backups
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "backup: $(date -u +%Y-%m-%d)"
+            git push
+          fi

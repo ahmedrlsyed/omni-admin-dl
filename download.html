@@ -23,8 +23,8 @@
 
   <section>
     <h2>تحميل لأندرويد</h2>
-    <a class="btn" href="https://github.com/ahmedrlsyed/omni-admin-dl/releases/download/admin-1.0.56/omni-admin-1.0.56.apk">تحميل التطبيق (APK)</a>
-    <p class="note">حجم الملف حوالي <span id="size">30.3 ميجا</span>.</p>
+    <a class="btn" href="https://github.com/ahmedrlsyed/omni-admin-dl/releases/download/admin-1.0.57/omni-admin-1.0.57.apk">تحميل التطبيق (APK)</a>
+    <p class="note">حجم الملف حوالي <span id="size">30.4 ميجا</span>.</p>
     <ol>
       <li>اضغط زر التحميل وافتح الملف بعد ما ينزل.</li>
       <li>أندرويد هيطلب تسمح بالتثبيت من مصادر غير معروفة. اضغط الإعدادات وفعّل السماح لمتصفحك (مثلاً Chrome)، وارجع واضغط تثبيت.</li>
@@ -39,13 +39,13 @@
   (function () {
     var el = document.getElementById("size");
     if (!el || !window.fetch) return;
-    fetch("https://api.github.com/repos/ahmedrlsyed/omni-admin-dl/releases/tags/admin-1.0.56",
+    fetch("https://api.github.com/repos/ahmedrlsyed/omni-admin-dl/releases/tags/admin-1.0.57",
           { cache: "no-store", headers: { "Accept": "application/vnd.github+json" } })
       .then(function (r) { if (!r.ok) throw new Error("bad status"); return r.json(); })
       .then(function (j) {
         var list = (j && j.assets) || [];
         for (var i = 0; i < list.length; i++) {
-          if (list[i] && list[i].name === "omni-admin-1.0.56.apk" && list[i].size) {
+          if (list[i] && list[i].name === "omni-admin-1.0.57.apk" && list[i].size) {
             el.textContent = (Math.round((list[i].size / 1048576) * 10) / 10) + " ميجا";
             return;
           }
